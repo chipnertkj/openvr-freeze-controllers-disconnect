@@ -38,7 +38,9 @@ pub(super) fn clear_interface() {
 pub(super) unsafe fn device_class(device_id: TrackedDeviceIndex_t) -> Option<ETrackedDeviceClass> {
     // SAFETY: The caller guarantees a valid device index and a live properties
     // interface.
-    unsafe { read_device_i32(device_id, Prop_DeviceClass_Int32) }
+    let value = unsafe { read_device_i32(device_id, Prop_DeviceClass_Int32) }?;
+    // The property is Int32; the generated enum can be signed or unsigned.
+    Some(ETrackedDeviceClass::from_ne_bytes(value.to_ne_bytes()))
 }
 
 /// Reads a single Int32 property for a tracked device.

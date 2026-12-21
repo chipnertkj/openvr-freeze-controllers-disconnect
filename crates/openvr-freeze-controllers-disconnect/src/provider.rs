@@ -162,6 +162,9 @@ static PROVIDER: ProviderObject = ProviderObject(IServerTrackedDeviceProvider {
 ///   the matching ABI.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn HmdDriverFactory(iface_name: *const c_char, rc: *mut i32) -> *mut c_void {
+    // The factory takes an int pointer even when EVRInitError is unsigned.
+    let success = i32::from_ne_bytes(VRInitError_None.to_ne_bytes());
+    let interface_not_found = i32::from_ne_bytes(VRInitError_Init_InterfaceNotFound.to_ne_bytes());
     if let Some(name_ptr) = NonNull::new(iface_name.cast_mut()) {
         // SAFETY: The entry point requires a readable NUL-terminated name when
         // non-null.
@@ -170,7 +173,7 @@ unsafe extern "C" fn HmdDriverFactory(iface_name: *const c_char, rc: *mut i32) -
             if !rc.is_null() {
                 // SAFETY: The entry point requires non-null return-code
                 // pointers to be writable.
-                unsafe { *rc = VRInitError_None };
+                unsafe { *rc = success };
             }
             return (&raw const PROVIDER.0).cast_mut().cast();
         }
@@ -178,7 +181,7 @@ unsafe extern "C" fn HmdDriverFactory(iface_name: *const c_char, rc: *mut i32) -
     if !rc.is_null() {
         // SAFETY: The entry point requires non-null return-code pointers to be
         // writable.
-        unsafe { *rc = VRInitError_Init_InterfaceNotFound };
+        unsafe { *rc = interface_not_found };
     }
     std::ptr::null_mut()
 }
