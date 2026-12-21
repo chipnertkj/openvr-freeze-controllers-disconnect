@@ -2,6 +2,7 @@
 
 [![Release workflow](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml/badge.svg)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml)
 [![GitHub releases](https://img.shields.io/badge/download-GitHub%20Releases-blue)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest)
+[![openvr-driver-sys on crates.io](https://img.shields.io/crates/v/openvr-driver-sys?label=openvr-driver-sys)](https://crates.io/crates/openvr-driver-sys)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 A SteamVR driver that freezes a disconnected controller at its last valid tracked position and orientation. The controller starts moving again when it reconnects and sends new poses.

@@ -1,6 +1,7 @@
 # `OpenVR` Freeze Controllers Disconnect
 
 [![GitHub releases](https://img.shields.io/badge/download-GitHub%20Releases-blue)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest)
+[![GitHub repository](https://img.shields.io/badge/source-GitHub-181717?logo=github)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 A `SteamVR` driver that freezes a disconnected controller at its last valid position and orientation.
