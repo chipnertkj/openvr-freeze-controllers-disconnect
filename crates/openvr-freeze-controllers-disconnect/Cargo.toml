@@ -1,6 +1,6 @@
 [package]
 name = "openvr-freeze-controllers-disconnect"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 authors = ["Piotr Wyszomirski (chipnertkj) <domekaij@gmail.com>"]
 description = "SteamVR driver that freezes disconnected controllers at their last valid pose"
@@ -15,6 +15,8 @@ crate-type = ["cdylib"]
 parking_lot = "0.13.0"
 region = "4.0.2"
 openvr-driver-sys = { path = "../openvr-driver-sys" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 
 [lints]
 workspace = true

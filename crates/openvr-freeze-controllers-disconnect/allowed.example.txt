@@ -1,0 +1,41 @@
+# Controllers the freeze driver is allowed to freeze.
+#
+# Copy or rename this file to allowed.txt to enable the allowlist.
+# Remove allowed.txt to allow all controllers before applying ignored.txt.
+# An empty allowed.txt allows no controllers!
+# Changes apply within a few seconds.
+#
+# Lines starting with # count as comments and do not affect the driver.
+# Use = to match a whole value from devices.json or ~= to match part of it.
+# Matching ignores letter case.
+# Any matching rule leaves the device alone.
+#
+# Quest 2 names documented by Valve for Touch emulation.
+# https://github.com/ValveSoftware/openvr/blob/master/docs/Driver_API_Documentation.md
+model=Oculus Quest2 (Left Controller)
+model=Oculus Quest2 (Right Controller)
+
+# Quest 2 names in an ALVR system report.
+# https://gist.github.com/Kirottu/b6fc480e66dd09ae1616ccf59e60a742
+model=Miramar (Left Controller)
+model=Miramar (Right Controller)
+
+# Quest 3 names in a Steam Link report.
+# https://gist.github.com/ogrady/c86162d4577bc3471aab886ad7caf08a
+model=Oculus Quest3 (Left Controller)
+model=Oculus Quest3 (Right Controller)
+
+# Quest 3 names in an ALVR system report.
+# https://gist.github.com/Patola/46bad215c528377267946359447242ac
+model=Meta Quest 3 (Left Controller)
+model=Meta Quest 3 (Right Controller)
+
+# Quest 3S names in a SteamVR system report.
+# https://steamcommunity.com/app/250820/discussions/2/821480129833250453/
+model=Meta Quest 3S (Left Controller)
+model=Meta Quest 3S (Right Controller)
+
+# Quest Pro names in an application's SteamVR diagnostics.
+# https://forums.developer.nvidia.com/t/integration-between-isaacsim-and-create-xr/229108
+model=Meta Quest Pro (Left Controller)
+model=Meta Quest Pro (Right Controller)

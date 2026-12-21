@@ -54,10 +54,41 @@ SteamVR/drivers/openvr-freeze-controllers-disconnect/
 
 Start SteamVR after copying the files.
 
+## Choose which controllers to freeze
+
+The driver looks for `allowed.txt` and `ignored.txt` in its install directory.
+
+By default, the driver ships with inactive example files. You can rename or copy an example to the corresponding `.txt` file to activate it, and edit the rules using reference values in `devices.json` in the same directory.
+
+You may consult this table to understand how the files interact:
+
+| Files present | Controllers eligible to freeze |
+| --- | --- |
+| Neither file | All controllers |
+| `allowed.txt` only | Controllers that match an allow rule |
+| `ignored.txt` only | Controllers that match no ignore rule |
+| Both files | Controllers that match an allow rule and no ignore rule |
+
+An empty `allowed.txt` disables freezing for all controllers. Removing the file restores the default of allowing every controller before applying ignores. The driver checks for changes every few seconds.
+
+Use `model=Example Model` to match a whole model name, or `model~=glove` to match part of one. Matching ignores case.
+Check `devices.json` for names reported by your setup.
+
+Supported rule keys and their meaning:
+
+| Key | SteamVR property |
+| --- | --- |
+| `manufacturer` | `Prop_ManufacturerName_String` |
+| `model` | `Prop_ModelNumber_String` |
+| `type` | `Prop_RegisteredDeviceType_String` |
+| `input_profile` | `Prop_InputProfilePath_String` |
+
 ## Uninstalling
 
 To uninstall on either platform, close SteamVR and remove the installed driver directory.
 It should be at `{SteamVR}/drivers/openvr-freeze-controllers-disconnect/`.
+
+On Windows releases, you can also run `uninstall.bat` to uninstall the driver automatically.
 
 ## Build from source
 

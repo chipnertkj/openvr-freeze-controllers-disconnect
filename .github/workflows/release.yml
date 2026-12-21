@@ -34,6 +34,7 @@ jobs:
           $files = @(
             'dist/openvr-freeze-controllers-disconnect',
             'dist/install.bat',
+            'dist/uninstall.bat',
             'dist/README.md',
             'dist/LICENSE-MIT',
             'dist/LICENSE-APACHE',
@@ -67,6 +68,7 @@ jobs:
           driver=openvr-freeze-controllers-disconnect
           mkdir -p "dist/$driver/bin/linux64"
           cp "crates/$driver/driver.vrdrivermanifest" "dist/$driver/"
+          cp "crates/$driver/allowed.example.txt" "crates/$driver/ignored.example.txt" "dist/$driver/"
           cp target/release/libopenvr_freeze_controllers_disconnect.so "dist/$driver/bin/linux64/driver_$driver.so"
           cp README.md LICENSE-MIT LICENSE-APACHE LICENSE-OpenVR dist/
           tar -czf controller-freeze-linux.tar.gz -C dist "$driver" README.md LICENSE-MIT LICENSE-APACHE LICENSE-OpenVR

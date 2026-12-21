@@ -1,6 +1,7 @@
 //! Reads device properties from the runtime-owned properties interface.
 
 use std::{
+    ffi::CStr,
     ptr::NonNull,
     sync::atomic::{AtomicPtr, Ordering},
 };
@@ -9,6 +10,7 @@ use openvr_driver_sys::{
     ETrackedDeviceClass, ETrackedDeviceProperty, IVRProperties, IVRProperties__bindgen_vtable,
     Prop_DeviceClass_Int32, PropertyContainerHandle_t, PropertyRead_t, PropertyTypeTag_t,
     TrackedDeviceIndex_t, TrackedProp_Success, k_ulInvalidPropertyContainer, k_unInt32PropertyTag,
+    k_unStringPropertyTag,
 };
 
 /// Runtime-owned properties interface used while processing poses.
@@ -39,8 +41,60 @@ pub(super) unsafe fn device_class(device_id: TrackedDeviceIndex_t) -> Option<ETr
     // SAFETY: The caller guarantees a valid device index and a live properties
     // interface.
     let value = unsafe { read_device_i32(device_id, Prop_DeviceClass_Int32) }?;
-    // The property is Int32; the generated enum can be signed or unsigned.
+    // The property is Int32.
+    // The generated enum can be signed or unsigned.
     Some(ETrackedDeviceClass::from_ne_bytes(value.to_ne_bytes()))
+}
+
+/// Reads a string property of a tracked device.
+///
+/// # Safety
+/// Same requirements as [`device_class`].
+pub(super) unsafe fn device_string(
+    device_id: TrackedDeviceIndex_t,
+    property: ETrackedDeviceProperty,
+) -> Option<String> {
+    let props = NonNull::new(PROPS_INSTANCE.load(Ordering::Acquire))?;
+    // SAFETY: The published interface and its vtable are live.
+    let vtable = unsafe { (*props.as_ptr()).vtable_.as_ref() }?;
+    // SAFETY: The caller provides a valid device index.
+    let container = unsafe {
+        (vtable.IVRProperties_TrackedDeviceToPropertyContainer)(props.as_ptr(), device_id)
+    };
+    // SAFETY: The container was obtained from this interface.
+    unsafe { container_string(container, property) }
+}
+
+/// Reads a string property from a property container.
+///
+/// # Safety
+/// - The published properties interface must remain live for this call.
+/// - `container` must be invalid or a container of that interface.
+pub(super) unsafe fn container_string(
+    container: PropertyContainerHandle_t,
+    property: ETrackedDeviceProperty,
+) -> Option<String> {
+    if container == k_ulInvalidPropertyContainer {
+        return None;
+    }
+    let props = NonNull::new(PROPS_INSTANCE.load(Ordering::Acquire))?;
+    // SAFETY: The published interface and its vtable are live.
+    let vtable = unsafe { (*props.as_ptr()).vtable_.as_ref() }?;
+
+    let mut buffer = [0u8; 1024];
+    // SAFETY: A byte array matches the string tag and any bytes are valid.
+    unsafe {
+        read_property(
+            props,
+            vtable,
+            container,
+            property,
+            k_unStringPropertyTag,
+            &mut buffer,
+        )
+    }?;
+    let text = CStr::from_bytes_until_nul(&buffer).ok()?;
+    Some(text.to_string_lossy().into_owned())
 }
 
 /// Reads a single Int32 property for a tracked device.

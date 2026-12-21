@@ -9,6 +9,8 @@ if not defined NO_PAUSE (
 set "PAYLOAD=%~dp0openvr-freeze-controllers-disconnect"
 if not exist "%PAYLOAD%\driver.vrdrivermanifest" goto missing_payload
 if not exist "%PAYLOAD%\bin\win64\driver_openvr-freeze-controllers-disconnect.dll" goto missing_payload
+if not exist "%PAYLOAD%\allowed.example.txt" goto missing_payload
+if not exist "%PAYLOAD%\ignored.example.txt" goto missing_payload
 
 set "STEAMVR=%~1"
 if defined STEAMVR goto check_path
@@ -30,6 +32,8 @@ set "DEST=%STEAMVR%\drivers\openvr-freeze-controllers-disconnect"
 if not exist "%DEST%\bin\win64\" mkdir "%DEST%\bin\win64" || goto copy_failed
 copy /y "%PAYLOAD%\bin\win64\driver_openvr-freeze-controllers-disconnect.dll" "%DEST%\bin\win64\driver_openvr-freeze-controllers-disconnect.dll" >nul || goto copy_failed
 copy /y "%PAYLOAD%\driver.vrdrivermanifest" "%DEST%\driver.vrdrivermanifest" >nul || goto copy_failed
+copy /y "%PAYLOAD%\allowed.example.txt" "%DEST%\allowed.example.txt" >nul || goto copy_failed
+copy /y "%PAYLOAD%\ignored.example.txt" "%DEST%\ignored.example.txt" >nul || goto copy_failed
 echo Installed to "%DEST%". Start SteamVR to load the driver.
 set "RC=0" & goto end
 

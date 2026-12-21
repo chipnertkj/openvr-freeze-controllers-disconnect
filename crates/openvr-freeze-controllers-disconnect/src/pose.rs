@@ -4,12 +4,18 @@
 use std::sync::LazyLock;
 
 use openvr_driver_sys::{
-    DriverPose_t, TrackedDeviceClass_Controller, TrackedDeviceClass_Invalid, TrackedDeviceIndex_t,
+    DriverPose_t, Prop_InputProfilePath_String, Prop_ManufacturerName_String,
+    Prop_ModelNumber_String, Prop_RegisteredDeviceType_String, Prop_SerialNumber_String,
+    TrackedDeviceClass_Controller, TrackedDeviceClass_Invalid, TrackedDeviceIndex_t,
     TrackingResult_Running_OK, k_unMaxTrackedDeviceCount,
 };
 use parking_lot::Mutex;
+use serde::Serialize;
 
-use crate::properties;
+use crate::{
+    config::{Decision, Rules},
+    properties,
+};
 
 /// The maximum number of tracked devices supported by `OpenVR` (converted to
 /// usize).
@@ -33,20 +39,75 @@ const fn freeze_pose(mut pose: DriverPose_t) -> DriverPose_t {
     pose
 }
 
+/// Identifying strings of a device.
+/// Empty if `OpenVR` provides none.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Identity {
+    /// Manufacturer name.
+    pub manufacturer: String,
+    /// Model number.
+    pub model: String,
+    /// Serial number.
+    pub serial: String,
+    /// Registered device type.
+    pub device_type: String,
+    /// Input profile path.
+    pub input_profile: String,
+}
+
+/// What is known about a device seen this session.
+#[derive(Debug, Clone)]
+struct Device {
+    /// Whether the device is a controller.
+    is_controller: bool,
+    /// Result of applying the configured filters.
+    decision: Decision,
+    /// Identifying strings.
+    identity: Identity,
+}
+
+/// One device in the report.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+struct ReportEntry<'a> {
+    /// Manufacturer name.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    manufacturer: &'a str,
+    /// Model number.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    model: &'a str,
+    /// Serial number.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    serial: &'a str,
+    /// Registered device type.
+    #[serde(rename = "type", skip_serializing_if = "str::is_empty")]
+    device_type: &'a str,
+    /// Input profile path.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    input_profile: &'a str,
+    /// How the driver treats the device.
+    status: &'static str,
+}
+
 /// Driver state.
 #[derive(Debug)]
 struct PoseFreezer {
     /// The last valid pose for each tracked device.
     last_valid: Box<[Option<DriverPose_t>]>,
-    /// Cache of whether each tracked device is a controller.
-    is_controller: [Option<bool>; MAX_TRACKED_DEVICES],
+    /// Devices seen this session, by index.
+    devices: Box<[Option<Device>]>,
+    /// Rules that determine which controllers may freeze.
+    rules: Rules,
+    /// Whether the device report changed since it was last taken.
+    dirty: bool,
 }
 
 impl Default for PoseFreezer {
     fn default() -> Self {
         Self {
             last_valid: vec![None; MAX_TRACKED_DEVICES].into_boxed_slice(),
-            is_controller: [None; MAX_TRACKED_DEVICES],
+            devices: vec![None; MAX_TRACKED_DEVICES].into_boxed_slice(),
+            rules: Rules::default(),
+            dirty: true,
         }
     }
 }
@@ -69,18 +130,17 @@ impl PoseFreezer {
         }
         let idx = device_id as usize;
 
-        let known = self.is_controller[idx].or_else(|| {
+        if self.devices[idx].is_none() {
             // SAFETY: OpenVR keeps its properties interface alive for the pose
             // callback.
-            let class = unsafe { properties::device_class(device_id) }?;
-            if class == TrackedDeviceClass_Invalid {
-                return None;
+            if let Some(device) = unsafe { read_device(device_id) } {
+                self.insert(idx, device);
             }
-            let is_ctrl = class == TrackedDeviceClass_Controller;
-            self.is_controller[idx] = Some(is_ctrl);
-            Some(is_ctrl)
-        });
-        if known != Some(true) {
+        }
+        if !self.devices[idx]
+            .as_ref()
+            .is_some_and(|device| device.is_controller && device.decision == Decision::Allowed)
+        {
             return *incoming;
         }
         let slot = &mut self.last_valid[idx];
@@ -92,7 +152,88 @@ impl PoseFreezer {
         }
         slot.map_or(*incoming, freeze_pose)
     }
+
+    /// Remembers a newly seen device.
+    fn insert(&mut self, idx: usize, mut device: Device) {
+        device.decision = self.rules.decision(&device.identity);
+        self.devices[idx] = Some(device);
+        self.dirty = true;
+    }
+
+    /// Replaces the device filters and applies them to known devices.
+    fn set_rules(&mut self, rules: Rules) {
+        self.rules = rules;
+        for (device, last_valid) in self.devices.iter_mut().zip(&mut self.last_valid) {
+            let Some(device) = device else { continue };
+            device.decision = self.rules.decision(&device.identity);
+            if device.decision != Decision::Allowed {
+                *last_valid = None;
+            }
+        }
+        self.dirty = true;
+    }
+
+    /// Returns the device report if it may have changed.
+    fn take_report(&mut self) -> Option<String> {
+        if !std::mem::take(&mut self.dirty) {
+            return None;
+        }
+        let mut entries: Vec<ReportEntry<'_>> = self
+            .devices
+            .iter()
+            .flatten()
+            .filter_map(|device| {
+                device.is_controller.then_some(ReportEntry {
+                    manufacturer: &device.identity.manufacturer,
+                    model: &device.identity.model,
+                    serial: &device.identity.serial,
+                    device_type: &device.identity.device_type,
+                    input_profile: &device.identity.input_profile,
+                    status: match device.decision {
+                        Decision::Allowed => "freezing enabled",
+                        Decision::NotAllowed => "not allowed",
+                        Decision::Ignored => "ignored",
+                    },
+                })
+            })
+            .collect();
+        // A stable order avoids rewrites when only device indices differ.
+        entries.sort_unstable();
+        entries.dedup();
+        serde_json::to_string_pretty(&entries).ok()
+    }
 }
+
+/// Reads the class and identity of a device.
+///
+/// # Safety
+/// Any published properties interface must remain live and callable through
+/// this call, and `device_id` must be a valid device index.
+unsafe fn read_device(device_id: TrackedDeviceIndex_t) -> Option<Device> {
+    // SAFETY: Guaranteed by the caller.
+    let class = unsafe { properties::device_class(device_id) }?;
+    if class == TrackedDeviceClass_Invalid {
+        return None;
+    }
+    let text = |property| {
+        // SAFETY: Guaranteed by the caller.
+        unsafe { properties::device_string(device_id, property) }.unwrap_or_default()
+    };
+    Some(Device {
+        is_controller: class == TrackedDeviceClass_Controller,
+        decision: Decision::Allowed,
+        identity: Identity {
+            manufacturer: text(Prop_ManufacturerName_String),
+            model: text(Prop_ModelNumber_String),
+            serial: text(Prop_SerialNumber_String),
+            device_type: text(Prop_RegisteredDeviceType_String),
+            input_profile: text(Prop_InputProfilePath_String),
+        },
+    })
+}
+
+/// Pose history for the active driver.
+static FREEZER: LazyLock<Mutex<PoseFreezer>> = LazyLock::new(|| Mutex::new(PoseFreezer::default()));
 
 /// Filters a pose using the shared per-device state.
 ///
@@ -103,11 +244,23 @@ pub(super) unsafe fn pose_update(
     device_id: TrackedDeviceIndex_t,
     pose: &DriverPose_t,
 ) -> DriverPose_t {
-    /// Pose history for the active driver.
-    static FREEZER: LazyLock<Mutex<PoseFreezer>> =
-        LazyLock::new(|| Mutex::new(PoseFreezer::default()));
     // SAFETY: This function requires the properties interface to stay live.
     unsafe { FREEZER.lock().filter(device_id, pose) }
+}
+
+/// Replaces the device filters.
+pub(super) fn set_rules(rules: Rules) {
+    FREEZER.lock().set_rules(rules);
+}
+
+/// Returns the device report if it may have changed.
+pub(super) fn take_report() -> Option<String> {
+    FREEZER.lock().take_report()
+}
+
+/// Forgets all per-session state.
+pub(super) fn reset() {
+    *FREEZER.lock() = PoseFreezer::default();
 }
 
 /// Regression coverage for the per-device pose cache.
@@ -116,6 +269,44 @@ mod tests {
     use openvr_driver_sys::k_unMaxTrackedDeviceCount;
 
     use super::*;
+
+    /// A controller with the given manufacturer.
+    fn controller(manufacturer: &str) -> Device {
+        Device {
+            is_controller: true,
+            decision: Decision::Allowed,
+            identity: Identity {
+                manufacturer: manufacturer.into(),
+                ..Identity::default()
+            },
+        }
+    }
+
+    /// Adding a rule releases an already frozen controller.
+    #[test]
+    fn ignore_rule_releases_frozen_controller() {
+        let mut freezer = PoseFreezer::default();
+        freezer.insert(1, controller("LucidVR"));
+        let good = DriverPose_t {
+            deviceIsConnected: true,
+            poseIsValid: true,
+            result: TrackingResult_Running_OK,
+            ..DriverPose_t::default()
+        };
+        let lost = DriverPose_t::default();
+        // SAFETY: The cached device means no properties interface is needed.
+        unsafe { freezer.filter(1, &good) };
+        // SAFETY: As above.
+        assert!(unsafe { freezer.filter(1, &lost) }.deviceIsConnected);
+
+        freezer.set_rules(Rules {
+            ignored: Some(crate::config::Rule::parse_all("manufacturer=LucidVR")),
+            ..Rules::default()
+        });
+
+        // SAFETY: As above.
+        assert!(!unsafe { freezer.filter(1, &lost) }.deviceIsConnected);
+    }
 
     /// The first pose can arrive for the highest valid device index.
     #[test]
@@ -140,7 +331,7 @@ mod tests {
     #[test]
     fn keeps_pose_across_bad_reconnect() {
         let mut freezer = PoseFreezer::default();
-        freezer.is_controller[1] = Some(true);
+        freezer.insert(1, controller("Example"));
         let good = DriverPose_t {
             deviceIsConnected: true,
             poseIsValid: true,

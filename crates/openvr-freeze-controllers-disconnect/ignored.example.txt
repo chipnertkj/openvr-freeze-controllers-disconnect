@@ -1,0 +1,19 @@
+# Devices the freeze driver should leave alone.
+#
+# Copy or rename this file to ignored.txt and add one rule per line.
+# Changes apply automatically within a few seconds.
+#
+# Lines starting with # count as comments and do not affect the driver.
+# Use = to match a whole value from devices.json or ~= to match part of it.
+# Matching ignores letter case.
+# Any matching rule leaves the device alone.
+
+# OpenGloves manufacturer reported by the driver.
+# https://github.com/LucidVR/opengloves-driver/blob/develop/driver/src/device/drivers/knuckle_device_driver.cpp#L80-L86
+manufacturer=LucidVR
+
+# FreeScuba's ContactGlove manufacturer and model names.
+# https://github.com/hyblocker/freescuba/blob/master/src/openvr_driver/contactglove_device.cpp
+manufacturer=Diver-X
+model=Contact Glove Left
+model=Contact Glove Right

@@ -2,16 +2,18 @@
 
 use std::{
     ffi::{CStr, c_char, c_void},
+    path::Path,
     ptr::NonNull,
 };
 
 use openvr_driver_sys::{
     EVRInitError, IServerTrackedDeviceProvider, IServerTrackedDeviceProvider__bindgen_vtable,
     IServerTrackedDeviceProvider_Version, IVRDriverContext, IVRProperties_Version,
-    IVRServerDriverHost_Version, VRInitError_Init_InterfaceNotFound, VRInitError_None,
+    IVRServerDriverHost_Version, Prop_InstallPath_String, VRInitError_Init_InterfaceNotFound,
+    VRInitError_None,
 };
 
-use crate::{pose_hook, properties};
+use crate::{config, pose, pose_hook, properties};
 
 /// Holds the generated provider object in static storage.
 #[repr(transparent)]
@@ -52,6 +54,8 @@ unsafe extern "C" fn init(
         // SAFETY: The negotiated interface matches the type and remains live
         // through cleanup.
         unsafe { properties::set_interface(props.cast()) };
+        // SAFETY: The context is live and the properties interface published.
+        unsafe { start_config(ctx_ptr) };
     }
     if let Some(host_ptr) = NonNull::new(host.cast()) {
         // SAFETY: The negotiated host matches the generated layout and dispatch
@@ -59,6 +63,24 @@ unsafe extern "C" fn init(
         unsafe { pose_hook::install(host_ptr) };
     }
     VRInitError_None
+}
+
+/// Loads the rule list from the driver's install directory.
+///
+/// # Safety
+/// `context` must point to a live driver context, and the properties interface
+/// must be published.
+unsafe fn start_config(context: NonNull<IVRDriverContext>) {
+    // SAFETY: The caller guarantees a live context.
+    let Some(vtable) = (unsafe { (*context.as_ptr()).vtable_.as_ref() }) else {
+        return;
+    };
+    // SAFETY: The context matches this vtable.
+    let driver = unsafe { (vtable.IVRDriverContext_GetDriverHandle)(context.as_ptr()) };
+    // SAFETY: The driver handle is this driver's property container.
+    if let Some(path) = unsafe { properties::container_string(driver, Prop_InstallPath_String) } {
+        config::start(Path::new(&path));
+    }
 }
 
 /// Looks up a versioned interface through the driver context.
@@ -105,6 +127,8 @@ unsafe fn get_interface(
 unsafe extern "C" fn cleanup(_this: *mut IServerTrackedDeviceProvider) {
     // SAFETY: The host remains live and dispatch is quiescent during cleanup.
     unsafe { pose_hook::uninstall() };
+    config::stop();
+    pose::reset();
     properties::clear_interface();
 }
 
@@ -125,8 +149,10 @@ extern "C" fn interface_versions(_this: *mut IServerTrackedDeviceProvider) -> *c
     INTERFACE_VERSIONS.0.as_ptr()
 }
 
-/// Performs no per-frame work.
-const extern "C" fn run_frame(_this: *mut IServerTrackedDeviceProvider) {}
+/// Reloads the rule list and updates the device report when due.
+extern "C" fn run_frame(_this: *mut IServerTrackedDeviceProvider) {
+    config::poll();
+}
 /// Allows the runtime to enter standby.
 const extern "C" fn should_block_standby_mode(_this: *mut IServerTrackedDeviceProvider) -> bool {
     false
