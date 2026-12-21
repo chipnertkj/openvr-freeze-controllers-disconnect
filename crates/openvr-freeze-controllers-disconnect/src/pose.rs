@@ -4,8 +4,8 @@
 use std::sync::LazyLock;
 
 use openvr_driver_sys::{
-    DriverPose_t, TrackedDeviceClass_Controller, TrackedDeviceIndex_t, TrackingResult_Running_OK,
-    k_unMaxTrackedDeviceCount,
+    DriverPose_t, TrackedDeviceClass_Controller, TrackedDeviceClass_Invalid, TrackedDeviceIndex_t,
+    TrackingResult_Running_OK, k_unMaxTrackedDeviceCount,
 };
 use parking_lot::Mutex;
 
@@ -40,8 +40,6 @@ struct PoseFreezer {
     last_valid: Box<[Option<DriverPose_t>]>,
     /// Cache of whether each tracked device is a controller.
     is_controller: [Option<bool>; MAX_TRACKED_DEVICES],
-    /// Whether a tracked device was disconnected since the last pose update.
-    was_disconnected: [bool; MAX_TRACKED_DEVICES],
 }
 
 impl Default for PoseFreezer {
@@ -49,7 +47,6 @@ impl Default for PoseFreezer {
         Self {
             last_valid: vec![None; MAX_TRACKED_DEVICES].into_boxed_slice(),
             is_controller: [None; MAX_TRACKED_DEVICES],
-            was_disconnected: [false; MAX_TRACKED_DEVICES],
         }
     }
 }
@@ -72,22 +69,13 @@ impl PoseFreezer {
         }
         let idx = device_id as usize;
 
-        match incoming.deviceIsConnected {
-            true if self.was_disconnected[idx] => {
-                self.was_disconnected[idx] = false;
-                self.is_controller[idx] = None;
-                self.last_valid[idx] = None;
-            }
-            false => {
-                self.was_disconnected[idx] = true;
-            }
-            _ => (),
-        }
-
         let known = self.is_controller[idx].or_else(|| {
             // SAFETY: OpenVR keeps its properties interface alive for the pose
             // callback.
             let class = unsafe { properties::device_class(device_id) }?;
+            if class == TrackedDeviceClass_Invalid {
+                return None;
+            }
             let is_ctrl = class == TrackedDeviceClass_Controller;
             self.is_controller[idx] = Some(is_ctrl);
             Some(is_ctrl)
