@@ -1,0 +1,78 @@
+# openvr-freeze-controllers-disconnect
+
+[![Release workflow](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml/badge.svg)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml)
+[![GitHub releases](https://img.shields.io/badge/download-GitHub%20Releases-blue)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
+
+A SteamVR driver that freezes a disconnected controller at its last valid tracked position and orientation. The controller starts moving again when it reconnects and sends new poses.
+
+## Installation
+
+To uninstall on either platform, close SteamVR and remove the installed driver directory.
+
+### Install on Windows
+
+1. Close SteamVR.
+2. Extract the `win64.zip` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
+3. Run `install.bat`. If SteamVR is installed in another library, pass the path to its `SteamVR` folder.
+
+```bat
+install.bat "D:\SteamLibrary\steamapps\common\SteamVR"
+```
+
+### Install on Linux
+
+1. Close SteamVR.
+2. Extract the `linux64.tar.gz` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
+3. Copy the extracted `openvr-freeze-controllers-disconnect` directory into `SteamVR/drivers/` in the Steam library where SteamVR is installed. For a default Steam library, try `~/.local/share/Steam/steamapps/common/SteamVR/drivers/`.
+
+The installed directory should look like this:
+
+```text
+SteamVR/drivers/openvr-freeze-controllers-disconnect/
+- driver.vrdrivermanifest
+- bin/linux64/driver_openvr-freeze-controllers-disconnect.so
+```
+
+Start SteamVR after copying the files.
+Note that, while the driver is written using cross-platform dependencies, it has not been tested on Linux.
+
+## Build from source
+
+[Install Rust](https://www.rust-lang.org/tools/install) and connect to the internet for the first build. The bindings are generated using [`bindgen`](https://github.com/rust-lang/rust-bindgen) with libclang from Valve's [OpenVR v2.18.4 header](https://github.com/ValveSoftware/openvr/blob/v2.18.4/headers/openvr_driver.h), which is automatically downloaded at build time.
+
+On Windows, run `build.ps1` to stage the release files in `dist/`, or `deploy.ps1` to build and install.
+
+On Linux, run:
+
+```sh
+cargo build --locked --release -p openvr-freeze-controllers-disconnect
+```
+
+Copy `crates/openvr-freeze-controllers-disconnect/driver.vrdrivermanifest` and `target/release/libopenvr_freeze_controllers_disconnect.so` into the layout described in installation instructions. Remember to rename the library to `driver_openvr-freeze-controllers-disconnect.so` when you copy it.
+
+## Releases
+
+To publish a new release, push a tag that matches the driver version, such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) builds and tests both platforms, then attaches the Windows ZIP with `install.bat` and the Linux tarball containing the shared library to the same GitHub release.
+
+Run `pwsh -File package.ps1` to create both crate archives in `target/package/`. The script stages the shared license files in a temporary workspace.
+
+For crates.io publishing, publish `openvr-driver-sys` before the driver crate so the versioned dependency can resolve properly.
+
+```powershell
+pwsh -File package.ps1 -Publish openvr-driver-sys
+pwsh -File package.ps1 -Publish openvr-freeze-controllers-disconnect
+```
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or
+  <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or
+  <http://opensource.org/licenses/MIT>)
+
+at your option.
+
+The downloaded Valve header is available under the [BSD 3-Clause license](LICENSE-OpenVR).

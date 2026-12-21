@@ -1,0 +1,25 @@
+[package]
+name = "openvr-driver-sys"
+version = "0.1.0"
+edition = "2024"
+authors = ["Piotr Wyszomirski (chipnertkj) <domekaij@gmail.com>"]
+description = "Raw Rust bindings to Valve's OpenVR driver SDK"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/chipnertkj/openvr-freeze-controllers-disconnect"
+include = [
+    "src/**",
+    "build.rs",
+    "post_process.rs",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "LICENSE-OpenVR",
+]
+
+[build-dependencies]
+bindgen = "0.73.2"
+regex = "1.13.2"
+ureq = "3.6.0"
+
+[lints]
+workspace = true

@@ -1,0 +1,27 @@
+[package]
+name = "openvr-freeze-controllers-disconnect"
+version = "0.1.0"
+edition = "2024"
+authors = ["Piotr Wyszomirski (chipnertkj) <domekaij@gmail.com>"]
+description = "SteamVR driver that freezes disconnected controllers at their last valid pose"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/chipnertkj/openvr-freeze-controllers-disconnect"
+include = [
+    "src/**",
+    "driver.vrdrivermanifest",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "LICENSE-OpenVR",
+]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+parking_lot = "0.13.0"
+region = "4.0.2"
+openvr-driver-sys = { path = "../openvr-driver-sys", version = "0.1.0" }
+
+[lints]
+workspace = true

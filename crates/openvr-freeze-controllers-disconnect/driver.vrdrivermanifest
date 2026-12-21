@@ -1,0 +1,6 @@
+{
+    "alwaysActivate": true,
+    "name": "openvr-freeze-controllers-disconnect",
+    "directory": "",
+    "resourceOnly": false
+}
