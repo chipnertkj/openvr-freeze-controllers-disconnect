@@ -9,19 +9,34 @@ A SteamVR driver that freezes a disconnected controller at its last valid tracke
 
 ## Installation
 
-To uninstall on either platform, close SteamVR and remove the installed driver directory.
-
 ### Install on Windows
 
 1. Close SteamVR.
-2. Extract the `win64.zip` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
-3. Run `install.bat`. If SteamVR is installed in another library, pass the path to its `SteamVR` folder.
+2. Open the [latest release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest) and download the file ending in `win64.zip`. It should be in the **Assets** section.
+3. Once it's downloaded, right-click the file, choose **Extract All**, then **Extract** (or any other extract method).
+4. In the extracted folder, double-click `install.bat`.
+5. Start SteamVR (it should just work).
+
+Windows might tell you this file could be dangerous. It's a sensible warning. Only run it if you trust this project (i.e. me). If you have any doubts, you can read any part of the source code (including the contents of the installer) in this repository. The installer just copies the driver files into SteamVR's drivers folder.
+
+The installer might complain if it's unable to locate the SteamVR folder. If that happens, you can manually tell it where to look.
+
+You can find the path to the SteamVR folder using the following steps:
+
+1. In Steam, right-click **SteamVR** in your library.
+2. Choose **Manage > Browse local files**.
+3. Copy the path from the address bar of the file explorer.
+4. Then just paste it into the installer and press Enter.
+
+You can also pass the path as an argument, for example:
 
 ```text
 install.bat "D:\SteamLibrary\steamapps\common\SteamVR"
 ```
 
 ### Install on Linux
+
+Note that, while the driver is written using cross-platform dependencies, it has not been tested on Linux (if you have, please open an issue to let me know).
 
 1. Close SteamVR.
 2. Extract the `linux64.tar.gz` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
@@ -36,7 +51,11 @@ SteamVR/drivers/openvr-freeze-controllers-disconnect/
 ```
 
 Start SteamVR after copying the files.
-Note that, while the driver is written using cross-platform dependencies, it has not been tested on Linux.
+
+## Uninstalling
+
+To uninstall on either platform, close SteamVR and remove the installed driver directory.
+It should be at `{SteamVR}/drivers/openvr-freeze-controllers-disconnect/`.
 
 ## Build from source
 
