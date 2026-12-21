@@ -134,4 +134,37 @@ mod tests {
             incoming.vecPosition.map(f64::to_bits)
         );
     }
+
+    /// Verifies reconnecting without a valid pose still keeps the last valid
+    /// pose.
+    #[test]
+    fn keeps_pose_across_bad_reconnect() {
+        let mut freezer = PoseFreezer::default();
+        freezer.is_controller[1] = Some(true);
+        let good = DriverPose_t {
+            deviceIsConnected: true,
+            poseIsValid: true,
+            result: TrackingResult_Running_OK,
+            vecPosition: [1., 2., 3.],
+            ..DriverPose_t::default()
+        };
+        let lost = DriverPose_t::default();
+        let bad = DriverPose_t {
+            deviceIsConnected: true,
+            ..lost
+        };
+
+        for pose in [good, lost, bad] {
+            // SAFETY: The cached class means no properties interface is needed.
+            unsafe { freezer.filter(1, &pose) };
+        }
+        // SAFETY: As above.
+        let out = unsafe { freezer.filter(1, &lost) };
+
+        assert!(out.deviceIsConnected);
+        assert_eq!(
+            out.vecPosition.map(f64::to_bits),
+            good.vecPosition.map(f64::to_bits)
+        );
+    }
 }
