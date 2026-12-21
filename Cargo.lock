@@ -301,7 +301,7 @@ dependencies = [
 
 [[package]]
 name = "openvr-freeze-controllers-disconnect"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "openvr-driver-sys",
  "parking_lot",
