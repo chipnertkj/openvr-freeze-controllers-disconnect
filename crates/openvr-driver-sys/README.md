@@ -1,4 +1,4 @@
-# `OpenVR` Driver Sys
+# `openvr-driver-sys`
 
 [![OpenVR SDK v2.18.4](https://img.shields.io/badge/OpenVR-v2.18.4-blue)](https://github.com/ValveSoftware/openvr/tree/v2.18.4)
 [![openvr-driver-sys on crates.io](https://img.shields.io/crates/v/openvr-driver-sys?label=openvr-driver-sys)](https://crates.io/crates/openvr-driver-sys)

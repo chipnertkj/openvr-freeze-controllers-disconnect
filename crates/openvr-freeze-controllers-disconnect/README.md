@@ -1,4 +1,4 @@
-# `OpenVR` Freeze Controllers Disconnect
+# `openvr-freeze-controllers-disconnect`
 
 [![GitHub releases](https://img.shields.io/badge/download-GitHub%20Releases-blue)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest)
 [![GitHub repository](https://img.shields.io/badge/source-GitHub-181717?logo=github)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect)

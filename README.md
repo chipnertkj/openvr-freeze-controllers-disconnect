@@ -1,4 +1,4 @@
-# openvr-freeze-controllers-disconnect
+# Freeze OpenVR controllers on disconnect
 
 [![Release workflow](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml/badge.svg)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/actions/workflows/release.yml)
 [![GitHub releases](https://img.shields.io/badge/download-GitHub%20Releases-blue)](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest)
@@ -17,7 +17,7 @@ To uninstall on either platform, close SteamVR and remove the installed driver d
 2. Extract the `win64.zip` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
 3. Run `install.bat`. If SteamVR is installed in another library, pass the path to its `SteamVR` folder.
 
-```bat
+```text
 install.bat "D:\SteamLibrary\steamapps\common\SteamVR"
 ```
 
@@ -46,7 +46,7 @@ On Windows, run `build.ps1` to stage the release files in `dist/`, or `deploy.ps
 
 On Linux, run:
 
-```sh
+```text
 cargo build --locked --release -p openvr-freeze-controllers-disconnect
 ```
 
@@ -60,7 +60,7 @@ Only `openvr-driver-sys` is published to crates.io. The SteamVR driver is distri
 
 Run `pwsh -File package.ps1` to build and verify the sys crate archive in `target/package/`. The script stages the shared license files in a temporary workspace. To publish the crate after logging in with `cargo login`, run:
 
-```powershell
+```text
 pwsh -File package.ps1 -Publish openvr-driver-sys
 ```
 
