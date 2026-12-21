@@ -7,17 +7,19 @@
 
 A SteamVR driver that freezes a disconnected controller at its last valid tracked position and orientation. The controller starts moving again when it reconnects and sends new poses.
 
+This workaround solves an issue with Meta Quest 3 and Pro controllers disappearing when streaming PCVR between SteamVR and the headset using Steam Link.
+
 ## Installation
 
 ### Install on Windows
 
 1. Close SteamVR.
-2. Open the [latest release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest) and download the file ending in `win64.zip`. It should be in the **Assets** section.
+2. Download [`controller-freeze-windows.zip`](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest/download/controller-freeze-windows.zip).
 3. Once it's downloaded, right-click the file, choose **Extract All**, then **Extract** (or any other extract method).
-4. In the extracted folder, double-click `install.bat`.
+4. In the **extracted** folder, double-click `install.bat`.
 5. Start SteamVR (it should just work).
 
-Windows might tell you this file could be dangerous. It's a sensible warning. Only run it if you trust this project (i.e. me). If you have any doubts, you can read any part of the source code (including the contents of the installer) in this repository. The installer just copies the driver files into SteamVR's drivers folder.
+Windows might tell you this file could be dangerous. It's a sensible warning – you should only run it if you trust this project (i.e. [me](https://github.com/chipnertkj)). If you have any doubts, you can read any part of the source code (including the contents of the installer) in this repository. The installer just copies the driver files into SteamVR's drivers folder.
 
 The installer might complain if it's unable to locate the SteamVR folder. If that happens, you can manually tell it where to look.
 
@@ -39,7 +41,7 @@ install.bat "D:\SteamLibrary\steamapps\common\SteamVR"
 Note that, while the driver is written using cross-platform dependencies, it has not been tested on Linux (if you have, please open an issue to let me know).
 
 1. Close SteamVR.
-2. Extract the `linux64.tar.gz` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
+2. Extract the `controller-freeze-linux.tar.gz` from the [GitHub release](https://github.com/chipnertkj/openvr-freeze-controllers-disconnect/releases/latest).
 3. Copy the extracted `openvr-freeze-controllers-disconnect` directory into `SteamVR/drivers/` in the Steam library where SteamVR is installed. For a default Steam library, try `~/.local/share/Steam/steamapps/common/SteamVR/drivers/`.
 
 The installed directory should look like this:
@@ -87,10 +89,8 @@ pwsh -File package.ps1 -Publish openvr-driver-sys
 
 Licensed under either of
 
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or
-  <http://www.apache.org/licenses/LICENSE-2.0>)
-- MIT license ([LICENSE-MIT](LICENSE-MIT) or
-  <http://opensource.org/licenses/MIT>)
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
 
 at your option.
 

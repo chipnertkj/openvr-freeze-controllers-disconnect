@@ -30,7 +30,7 @@ jobs:
       - name: Create Windows archive
         shell: pwsh
         run: |
-          $archive = "openvr-freeze-controllers-disconnect-$env:GITHUB_REF_NAME-win64.zip"
+          $archive = "controller-freeze-windows.zip"
           $files = @(
             'dist/openvr-freeze-controllers-disconnect',
             'dist/install.bat',
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: windows
-          path: '*-win64.zip'
+          path: 'controller-freeze-windows.zip'
           if-no-files-found: error
 
   linux:
@@ -69,11 +69,11 @@ jobs:
           cp "crates/$driver/driver.vrdrivermanifest" "dist/$driver/"
           cp target/release/libopenvr_freeze_controllers_disconnect.so "dist/$driver/bin/linux64/driver_$driver.so"
           cp README.md LICENSE-MIT LICENSE-APACHE LICENSE-OpenVR dist/
-          tar -czf "$driver-$GITHUB_REF_NAME-linux64.tar.gz" -C dist "$driver" README.md LICENSE-MIT LICENSE-APACHE LICENSE-OpenVR
+          tar -czf controller-freeze-linux.tar.gz -C dist "$driver" README.md LICENSE-MIT LICENSE-APACHE LICENSE-OpenVR
       - uses: actions/upload-artifact@v6
         with:
           name: linux
-          path: '*-linux64.tar.gz'
+          path: 'controller-freeze-linux.tar.gz'
           if-no-files-found: error
 
   release:
@@ -100,4 +100,4 @@ jobs:
       - name: Publish both archives
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*-win64.zip release/*-linux64.tar.gz --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" release/controller-freeze-windows.zip release/controller-freeze-linux.tar.gz --verify-tag --generate-notes
