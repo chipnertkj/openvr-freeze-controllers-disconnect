@@ -55,13 +55,12 @@ Copy `crates/openvr-freeze-controllers-disconnect/driver.vrdrivermanifest` and `
 
 To publish a new release, push a tag that matches the driver version, such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) builds and tests both platforms, then attaches the Windows ZIP with `install.bat` and the Linux tarball containing the shared library to the same GitHub release.
 
-Run `pwsh -File package.ps1` to create both crate archives in `target/package/`. The script stages the shared license files in a temporary workspace.
+Only `openvr-driver-sys` is published to crates.io. The SteamVR driver is distributed through GitHub Releases.
 
-For crates.io publishing, publish `openvr-driver-sys` before the driver crate so the versioned dependency can resolve properly.
+Run `pwsh -File package.ps1` to build and verify the sys crate archive in `target/package/`. The script stages the shared license files in a temporary workspace. To publish the crate after logging in with `cargo login`, run:
 
 ```powershell
 pwsh -File package.ps1 -Publish openvr-driver-sys
-pwsh -File package.ps1 -Publish openvr-freeze-controllers-disconnect
 ```
 
 ## License
